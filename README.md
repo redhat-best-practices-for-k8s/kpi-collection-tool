@@ -39,12 +39,12 @@ All artifacts are stored under `./kpi-collector-artifacts/` by default
 > [!IMPORTANT]
 > The `per-node-data`, `oslat`, and `app-recovery-time` tasks require
 > `--kubeconfig` (they use the Kubernetes API to create pods, list nodes,
-> etc.). The `prometheus` task can use either `--kubeconfig` (auto-discovers
-> Thanos URL and creates a token) or `--token` + `--thanos-url` (manual).
-> The kubeconfig must belong to a user with admin privileges — the
-> non-prometheus tasks create privileged pods and list cluster nodes, and
-> the prometheus task creates tokens for the `prometheus-k8s` service
-> account in `openshift-monitoring`.
+> etc.). The `prometheus` task can use either `--kubeconfig` or
+> `--token` + `--thanos-url` (manual). Passing `--kubeconfig` always
+> discovers the Thanos route and creates a `prometheus-k8s` token in
+> `openshift-monitoring` — even for runs that only contain non-prometheus
+> tasks. The kubeconfig user needs privileges for those pod/node operations
+> and for token creation on that service account.
 
 ## Who is this for
 
@@ -63,7 +63,7 @@ All artifacts are stored under `./kpi-collector-artifacts/` by default
 - **Multi-task orchestration** — run Prometheus collection, node diagnostics, latency tests, and recovery checks from one file
 - **No cluster setup required** — works with any OpenShift cluster out of the box
 - **Kubeconfig auto-discovery** — automatically finds Thanos and creates a service account token
-- **Built-in KPI profiles** — generate ready-to-use Prometheus KPI files for RAN, Core, or Hub clusters
+- **Built-in KPI profiles** — generate ready-to-use configs for RAN, Core, or Hub clusters
 - **Flexible storage** — SQLite (default, zero config) or PostgreSQL for Prometheus metrics
 - **Grafana dashboard** — one command to launch a pre-configured dashboard for Prometheus data
 - **Single binary** — no runtime dependencies, runs on Linux and macOS
@@ -77,9 +77,13 @@ Use a [task profile](task-profiles/README.md) to run all four tasks:
 kpi-collector run \
   --tasks task-profiles/tasks-quickstart.yaml \
   --cluster-name my-cluster --cluster-type ran \
-  --kubeconfig ~/.kube/config --once
+  --kubeconfig ~/.kube/config
 ```
 
+> CLI `--once` cannot be combined with `--tasks`. For a single Prometheus pass
+> in a tasks file, set `prometheus.once: true` (the quickstart profile already
+> does). With `--prom-kpis-config`, use CLI `--once` instead.
+>
 > ⚠️ The `app-recovery-time` task reboots cluster nodes. Edit `nodeNames` in
 > the recovery fragment before running, or remove it from the orchestration
 > order.
@@ -120,10 +124,12 @@ Total results: 3
 
 - `kpi-collector run --tasks <file>`: run configured tasks (prometheus, per-node-data, oslat, app-recovery-time)
 - `kpi-collector run --prom-kpis-config <file>`: collect Prometheus metrics only (no tasks file needed)
+- `kpi-collector doctor`: validate flags, YAML, and paths without collecting data
 - `kpi-collector kpis generate --profile <profile>`: generate an inline `tasks.yaml` (prompts for tasks; `--all` skips KPI domain prompts)
 - `kpi-collector db show`: query collected data
 - `kpi-collector db remove`: remove stored data
 - `kpi-collector grafana start|stop`: manage local Grafana dashboard
+- `kpi-collector version`: print build version
 
 ## Documentation
 

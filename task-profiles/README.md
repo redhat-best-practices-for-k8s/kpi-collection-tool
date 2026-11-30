@@ -12,9 +12,13 @@ From the repository root:
 kpi-collector run \
   --tasks task-profiles/tasks-quickstart.yaml \
   --cluster-name my-cluster --cluster-type ran \
-  --kubeconfig ~/.kube/config --once
+  --kubeconfig ~/.kube/config
 ```
 
+> CLI `--once` is mutually exclusive with `--tasks`. The quickstart file sets
+> `prometheus.once: true` so Prometheus collects a single pass; omit that field
+> (or set `duration`) when you want a longer run.
+>
 > **⚠️  app-recovery-time reboots nodes.** Edit `nodeNames` in the recovery
 > fragment (or remove that task from the orchestration `order`) before running.
 >
@@ -87,7 +91,7 @@ Each task writes output under `--artifacts-dir` (default: `./kpi-collector-artif
 
 | Task | Artifacts |
 |------|-----------|
-| **prometheus** | `kpi_metrics.db` (SQLite), log file, optional JSON output |
+| **prometheus** | `kpi_metrics.db` (SQLite), `kpi-<timestamp>.log` (use `db show -o json` for JSON export) |
 | **per-node-data** | `top-<node>.out`, `proc_meminfo-<node>.txt`, `proc_cmdline-<node>.txt`, `describe_pods_<ns>.txt`, `describe_nodes.txt` |
 | **oslat** | `oslat_logs.out` |
 | **app-recovery-time** | `pod_status.out` |

@@ -2,7 +2,7 @@
 
 ## Download a pre-built binary (recommended)
 
-Go to the [GitHub Releases](https://github.com/redhat-best-practices-for-k8s/kpi-collection-tool/releases) page, download the archive that matches your platform, and extract it.
+Go to the [GitHub Releases](https://github.com/redhat-best-practices-for-k8s/kpi-collection-tool/releases) page and download a pre-built archive. Current release assets are **Linux amd64** (`*-x86_64.tar.gz`) and **macOS Apple Silicon** (`*-arm64.tar.gz`). Archive names do not encode the OS — pick the asset that matches your machine. Extract it.
 
 You can run the binary directly from the extracted directory:
 
@@ -26,7 +26,7 @@ No Go toolchain or build dependencies required.
 
 ## Using `go install`
 
-If you have Go 1.26+ installed:
+If you have Go 1.27+ installed (see `go.mod`):
 
 ```bash
 go install github.com/redhat-best-practices-for-k8s/kpi-collection-tool/cmd/kpi-collector@latest
@@ -54,12 +54,24 @@ cd kpi-collection-tool
 make build
 ```
 
-This produces a statically linked `kpi-collector` binary in the project root.
-To install it to `~/go/bin`:
+This produces a statically linked `kpi-collector` binary in the project root
+(`CGO_ENABLED=0`, with version ldflags).
+
+To install into `~/go/bin` via `go install` (rebuilds the package; does **not**
+reuse the static `make build` artifact or its ldflags):
 
 ```bash
 make install
 ```
+
+To install the latest published module without cloning this repo:
+
+```bash
+make install-kpi-collector
+```
+
+Other useful targets: `make build-darwin-arm64`, `make build-debug`,
+`make build-dynamic-linking`.
 
 ## Uninstall
 

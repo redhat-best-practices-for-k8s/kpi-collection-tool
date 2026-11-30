@@ -10,9 +10,10 @@ disable-model-invocation: false
 
 | Action | Command |
 |--------|---------|
-| Collect metrics (kubeconfig) | `kpi-collector run --cluster-name NAME --cluster-type ran --kubeconfig ~/.kube/config --kpis-file kpis.yaml` |
-| Collect metrics (manual auth) | `kpi-collector run --cluster-name NAME --cluster-type core --token $TOKEN --thanos-url $URL --kpis-file kpis.yaml` |
-| Collect once and exit | `kpi-collector run --cluster-name NAME --cluster-type ran --kpis-file kpis.yaml --once` |
+| Collect metrics (kubeconfig) | `kpi-collector run --cluster-name NAME --cluster-type ran --kubeconfig ~/.kube/config --prom-kpis-config kpis.yaml` |
+| Collect metrics (manual auth) | `kpi-collector run --cluster-name NAME --cluster-type core --token $TOKEN --thanos-url $URL --prom-kpis-config kpis.yaml` |
+| Collect once and exit | `kpi-collector run --cluster-name NAME --cluster-type ran --prom-kpis-config kpis.yaml --once` |
+| Validate config (no collection) | `kpi-collector doctor --prom-kpis-config kpis.yaml` |
 | Generate KPI config file | `kpi-collector kpis generate --profile ran --all` |
 | List clusters | `kpi-collector db show clusters` |
 | Show KPI metrics | `kpi-collector db show kpis --name "cpu-system" --cluster-name "mycluster"` |
@@ -31,7 +32,7 @@ disable-model-invocation: false
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--cluster-name` | Yes | — | Cluster identifier |
-| `--kpis-file` | Yes | — | Path to kpis.yaml |
+| `--prom-kpis-config` | Yes* | — | Path to kpis.yaml (or use `--tasks`) |
 | `--cluster-type` | Yes | — | `ran`, `core`, or `hub` |
 | `--kubeconfig` | No* | — | Auto-discovers Thanos URL and creates token |
 | `--token` | No* | — | Bearer token (manual auth) |
@@ -218,7 +219,7 @@ by cluster type with complete ready-to-use KPI sets.
 2. Run collection:
    ```bash
    kpi-collector run --cluster-name customer-ran-01 --cluster-type ran \
-     --kubeconfig ~/.kube/config --kpis-file kpis.yaml \
+     --kubeconfig ~/.kube/config --prom-kpis-config kpis.yaml \
      --frequency 60s --duration 24h
    ```
 3. Verify data is flowing:

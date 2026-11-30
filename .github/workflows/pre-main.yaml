@@ -84,7 +84,7 @@ jobs:
             --cluster-type ran \
             --token unused \
             --thanos-url http://localhost:9090 \
-            --kpis-file .github/kpis/kpis-e2e-once.yaml \
+            --prom-kpis-config .github/kpis/kpis-e2e-once.yaml \
             --once
 
       - name: Verify once collection
@@ -100,7 +100,7 @@ jobs:
             --cluster-type ran \
             --token unused \
             --thanos-url http://localhost:9090 \
-            --kpis-file .github/kpis/kpis-e2e-periodic.yaml \
+            --prom-kpis-config .github/kpis/kpis-e2e-periodic.yaml \
             --frequency 15s \
             --duration 45s
 

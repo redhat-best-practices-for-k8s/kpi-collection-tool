@@ -78,7 +78,7 @@ jobs:
             --token ${{ steps.ocp-auth.outputs.token }} \
             --thanos-url https://${{ steps.ocp-auth.outputs.thanos_url }} \
             --insecure-tls \
-            --kpis-file .github/kpis/kpis-e2e-once.yaml \
+            --prom-kpis-config .github/kpis/kpis-e2e-once.yaml \
             --once
 
       - name: Verify once collection
@@ -94,7 +94,7 @@ jobs:
             --cluster-type ran \
             --kubeconfig "$KUBECONFIG" \
             --insecure-tls \
-            --kpis-file .github/kpis/kpis-e2e-periodic.yaml \
+            --prom-kpis-config .github/kpis/kpis-e2e-periodic.yaml \
             --frequency 15s \
             --duration 45s
 

@@ -18,14 +18,16 @@ kpi-collector db show clusters --artifacts-dir /path/to/kpi-collector-artifacts
 
 **Symptom:** `x509: certificate signed by unknown authority`
 
-**Fix:** Add `--insecure-tls` to skip certificate verification:
+**Fix:** For Thanos/Prometheus HTTPS cert errors, add `--insecure-tls`. For
+Kubernetes API cert errors, set `insecure-skip-tls-verify: true` on the cluster
+entry in your kubeconfig (`--insecure-tls` does not affect the K8s client):
 
 ```bash
 kpi-collector run \
   --cluster-name my-cluster \
   --cluster-type ran \
   --kubeconfig ~/.kube/config \
-  --kpis-file kpis.yaml \
+  --prom-kpis-config kpis.yaml \
   --insecure-tls
 ```
 

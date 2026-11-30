@@ -56,10 +56,14 @@ kpi-collector run \
 
 #### What happens behind the scenes
 
-When you pass `--kubeconfig`, the tool performs two Kubernetes API calls before any metrics are collected:
+When you pass `--kubeconfig`, the tool always performs these two Kubernetes API
+calls at the start of `run` — even if your tasks file has **no** prometheus
+task (for example oslat-only). The cluster must therefore expose the
+`openshift-monitoring` Thanos route and allow token creation for
+`prometheus-k8s`:
 
 1. **Discovers the Thanos querier URL** — reads the OpenShift route `thanos-querier` in the `openshift-monitoring` namespace and extracts the hostname from `route.spec.host`.
-2. **Creates a short-lived bearer token** — requests a token for the `prometheus-k8s` service account in `openshift-monitoring`. The token expiry is set automatically to match the collection duration plus a 10-minute buffer, so it won't expire mid-run. When `--once` is used the token is short-lived (10 minutes).
+2. **Creates a short-lived bearer token** — requests a token for the `prometheus-k8s` service account in `openshift-monitoring`. For a timed collection the token expiry is `duration + 10m`. For single-run mode (`--once` or `prometheus.once: true`) the token lifetime is a fixed **1 hour**.
 
 These are equivalent to:
 
@@ -70,13 +74,13 @@ oc get route thanos-querier -n openshift-monitoring -o jsonpath='{.spec.host}'
 # Create token — for a 45m collection (default): duration + 10m buffer = 55m
 oc create token prometheus-k8s -n openshift-monitoring --duration=55m
 
-# Create token — for --once mode: fixed 10m
-oc create token prometheus-k8s -n openshift-monitoring --duration=10m
+# Create token — for once mode: fixed 1h
+oc create token prometheus-k8s -n openshift-monitoring --duration=1h
 ```
 
 No new service account is created; the tool uses the existing `prometheus-k8s` account that ships with OpenShift monitoring.
 
-After these two steps, the discovered URL and token are used exactly like the manual `--token` / `--thanos-url` flags for the rest of the collection run.
+After these two steps, the discovered URL and token are used exactly like the manual `--token` / `--thanos-url` flags for Prometheus collection.
 
 #### How metrics are stored
 
@@ -180,16 +184,19 @@ kpi-collector run \
 
 What it does:
 
-- Skips TLS certificate verification for HTTPS requests
-- Applies to Kubernetes API calls and Thanos/Prometheus queries
-- Helps in environments where the certificate cannot be validated
+- Skips TLS certificate verification for **Thanos/Prometheus HTTPS queries only**
+- Does **not** change Kubernetes API TLS — that follows your kubeconfig
+  (`clusters[].cluster.insecure-skip-tls-verify` or a trusted CA)
+- Helps when the Thanos route presents a self-signed or otherwise untrusted cert
 
 When to use:
 
-- Self-signed certificates
-- Disconnected, lab, or air-gapped clusters
-- kubeconfig without a valid CA
-- Errors such as `x509: certificate signed by unknown authority`
+- Self-signed or lab Thanos/Prometheus certificates
+- Errors such as `x509: certificate signed by unknown authority` from metric queries
+
+When **not** enough alone:
+
+- Kubernetes API failures with bad certs — fix the kubeconfig TLS settings instead
 
 Complete example:
 
@@ -220,7 +227,7 @@ flags in either mode.
 | `--duration`        | No       | 45m     | Total Prometheus sampling duration (e.g. `10s`, `1m`, `2h`)                                                    |
 | `--db-type`         | No       | sqlite  | Database type: `sqlite` or `postgres` (global; usable with `--tasks`)                                         |
 | `--postgres-url`    | No***    | -       | PostgreSQL connection string (global; usable with `--tasks`)                                                  |
-| `--once`            | No       | false   | Collect all KPIs once and exit (ignores `--frequency` and `--duration`)                                        |
+| `--once`            | No       | false   | With `--prom-kpis-config` only: collect all KPIs once and exit (ignores `--frequency` / `--duration`; illegal with `--tasks` — use `prometheus.once` instead) |
 
 \* Either provide `--kubeconfig` OR both `--token` and `--thanos-url`
 \*\* Mutually exclusive with `--tasks`
