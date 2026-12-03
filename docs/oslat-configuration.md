@@ -86,10 +86,10 @@ oslat:
 
 | Field | Required | Default | Description |
 |-------|----------|---------|-------------|
-| `timeout` | Yes | — | Maximum time to wait for the pod to complete. If the pod is still running when the timeout expires, the task collects whatever logs are available and moves on. Accepts a Go duration string (e.g. `30m`, `1h`). |
+| `timeout` | Yes | — | Maximum time to wait for the pod to complete. On timeout (or a `Failed` phase), the task still writes available logs to `oslat_logs.out`, then **returns an error** (the task fails; orchestration may stop if `on-failure: fail-fast`). Accepts a Go duration string (e.g. `30m`, `1h`). |
 | `pod` | Yes | — | A full Kubernetes Pod manifest (metadata + spec). This is the exact Pod that will be created on the cluster. |
 | `pod.metadata.name` | Yes | — | The Pod name. |
-| `pod.metadata.namespace` | No | cluster default | Namespace to create the pod in. |
+| `pod.metadata.namespace` | No | `default` | Namespace to create the pod in. Empty means the hard-coded `default` namespace (not the API server's configured default). |
 | `pod.spec.containers[].image` | Yes | — | Container image for each container. |
 | `pod.spec` | Yes | — | Standard Kubernetes PodSpec — you can use any valid fields (`runtimeClassName`, annotations, `nodeSelector`, `resources`, `tolerations`, `volumes`, etc.). |
 

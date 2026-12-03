@@ -12,7 +12,10 @@
 #   kpi-collector run \
 #     --tasks task-profiles/tasks-quickstart.yaml \
 #     --cluster-name my-cluster --cluster-type ran \
-#     --kubeconfig ~/.kube/config --once
+#     --kubeconfig ~/.kube/config
+#
+# Note: CLI --once cannot be used with --tasks. Set prometheus.once below
+# (or a short prometheus.duration) for a smoke-test Prometheus pass.
 #
 # For Prometheus KPI profiles, see ../prom-kpi-profiles/README.md.
 
@@ -26,6 +29,7 @@ orchestration:
 
 prometheus:
   configFile: ../prom-kpi-profiles/kpis-quickstart.yaml
+  once: true
 
 per-node-data:
   configFile: per-node-data-quickstart.yaml

@@ -93,7 +93,12 @@ How it works:
 - **On delete**: `db remove kpis --category=cpu` removes all data from the category table and its registry entries.
 - **Listing**: `db show categories` displays all registered categories, their backing tables, and KPI counts.
 
-Category names are freeform strings (e.g. `cpu`, `memory`, `network`, `ptp`). The built-in KPI profiles (`kpis generate --profile`) include categories by default. Use `--uncategorized` to generate without them.
+Category names are sanitized before use: lowercased, spaces/hyphens become `_`,
+characters outside `[a-z0-9_]` are stripped, and the result is capped at **32**
+characters (e.g. `CPU Usage` → `cpu_usage`). Prefer short identifiers such as
+`cpu`, `memory`, `network`, `ptp`. The built-in KPI profiles
+(`kpis generate --profile`) include categories by default. Use
+`--uncategorized` to generate without them.
 
 > [!NOTE]
 > Once a KPI is stored with a category, you cannot change its category in a later run.
@@ -137,23 +142,34 @@ The generated file can be edited freely — add, remove, or tweak queries to mat
 
 ## Frequency and Duration
 
-The `--frequency` and `--duration` flags control how metrics are collected over time. The number of samples collected equals `duration / frequency`.
+With `--prom-kpis-config`, the `--frequency` and `--duration` CLI flags control
+sampling (you can also set top-level `frequency` / `duration` / `once` /
+`dbType` / `postgresURL` in the KPI YAML as defaults the CLI can override).
+With `--tasks`, put the same knobs under `prometheus:` in the tasks file —
+those CLI flags are rejected alongside `--tasks`.
 
-- `--frequency`: how often to collect metrics (default: `1m`)
+The collector takes a sample at t=0 and then every `frequency` until `duration`
+elapses, so the sample count is roughly `(duration / frequency) + 1` (for
+example defaults `60s` / `45m` → **46** samples, not 45).
+
+- `--frequency`: how often to collect metrics (default: `1m` / `60s`)
 - `--duration`: total collection time before stopping (default: `45m`)
 
-| Frequency | Duration | Samples | Use Case |
-|-----------|----------|---------|----------|
-| 60s | 45m | 45 | Default, balanced monitoring |
-| 30s | 1h | 120 | Detailed analysis |
-| 120s | 2h | 60 | Longer observation, less granularity |
-| 10s | 5m | 30 | Quick troubleshooting |
-| 300s (5m) | 24h | 288 | Long-term monitoring |
+| Frequency | Duration | Samples (approx.) | Use Case |
+|-----------|----------|-------------------|----------|
+| 60s | 45m | 46 | Default, balanced monitoring |
+| 30s | 1h | 121 | Detailed analysis |
+| 120s | 2h | 61 | Longer observation, less granularity |
+| 10s | 5m | 31 | Quick troubleshooting |
+| 300s (5m) | 24h | 289 | Long-term monitoring |
 
 
 ## Single Run Mode (`--once`)
 
-Use `--once` to collect every KPI exactly once and exit. When set, `--frequency` and `--duration` are ignored.
+With `--prom-kpis-config`, use CLI `--once` to collect every KPI exactly once
+and exit (`--frequency` / `--duration` are ignored). With `--tasks`, set
+`prometheus.once: true` instead — CLI `--once` is mutually exclusive with
+`--tasks`.
 
 Useful for:
 - One-off snapshots of cluster metrics

@@ -3,6 +3,13 @@
 # This file is a structural reference for building custom KPI configurations.
 # For ready-to-use profiles, see the prom-kpi-profiles/ directory.
 #
+# Optional top-level defaults (overridable by CLI with --prom-kpis-config):
+#   frequency: 1m
+#   duration: 45m
+#   once: false
+#   dbType: sqlite          # or postgres
+#   postgresURL: "..."      # required when dbType is postgres
+#
 # Each KPI entry has:
 #   id:               Unique identifier (used in database and output)
 #   promquery:        PromQL query to execute against Prometheus/Thanos

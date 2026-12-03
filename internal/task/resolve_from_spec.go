@@ -20,7 +20,7 @@ var taskBuilders = map[string]taskBuilder{
 }
 
 // ResolveFromTasksSpec builds the ordered list of tasks described by a TasksSpec.
-// Unsupported task types return a "not yet supported" error instead of a Task.
+// Unknown task config names return an "unknown task config" error instead of a Task.
 func ResolveFromTasksSpec(spec config.TasksSpec, flags config.InputFlags) ([]Task, error) {
 	if err := config.ValidateTasksSpec(&spec); err != nil {
 		return nil, err

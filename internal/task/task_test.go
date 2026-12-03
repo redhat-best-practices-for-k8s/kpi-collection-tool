@@ -76,7 +76,7 @@ var _ = Describe("FromPromKPIsFlag", func() {
 	})
 })
 
-var _ = Describe("unimplemented task stubs", func() {
+var _ = Describe("task Name() helpers", func() {
 	It("oslat is named", func() {
 		t := NewOslatTask(config.OslatTaskConfig{}, "kubeconfig", "/tmp")
 		Expect(t.Name()).To(Equal(config.TaskConfigOslat))

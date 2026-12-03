@@ -33,6 +33,13 @@ kpi-collector --help
 > PATH. If you prefer not to move it, replace `kpi-collector` with the
 > full path to the binary wherever it appears.
 
+> [!TIP]
+> Before a real collection, lint your flags and YAML with
+> `kpi-collector doctor --tasks task-profiles/tasks-quickstart.yaml`
+> or `kpi-collector doctor --prom-kpis-config prom-kpi-profiles/kpis-quickstart.yaml`.
+> Doctor reports what is set correctly and what needs attention — no data is
+> collected and no cluster connections are made.
+
 ## Step 2: Choose how to run
 
 kpi-collector supports two modes:
@@ -55,11 +62,14 @@ kpi-collector run \
   --insecure-tls
 ```
 
-This runs Prometheus KPI collection, per-node diagnostics, and an oslat plumbing
-test — all sequentially. The `app-recovery-time` task is not included because it
-reboots cluster nodes — see [App Recovery Time Configuration](app-recovery-time-configuration.md)
-to add it explicitly. See [Tasks Configuration](tasks-configuration.md) for
-the full schema and all four task types.
+This runs Prometheus KPI collection (a single pass via `prometheus.once: true`
+in the quickstart file), per-node diagnostics, and an oslat plumbing test — all
+sequentially. CLI `--once` cannot be combined with `--tasks`; put sampling
+controls under `prometheus:` in the YAML instead. The `app-recovery-time` task
+is not included because it reboots cluster nodes — see
+[App Recovery Time Configuration](app-recovery-time-configuration.md) to add it
+explicitly. See [Tasks Configuration](tasks-configuration.md) for the full
+schema and all four task types.
 
 ### Option B: Prometheus-only quickstart
 
@@ -87,9 +97,10 @@ Replace `/path/to/your/kubeconfig` with your kubeconfig path.
 See [Prometheus KPI Configuration](kpis-file-configuration.md) for the full file format, all available fields, and the list of built-in profiles.
 
 > [!NOTE]
-> The `--insecure-tls` flag skips TLS certificate verification, which is
-> common in lab and development clusters with self-signed certificates.
-> Remove it if your cluster uses trusted certificates.
+> `--insecure-tls` skips TLS verification for Thanos/Prometheus queries only.
+> Kubernetes API TLS still follows your kubeconfig (set
+> `insecure-skip-tls-verify: true` there for self-signed API certs). Remove
+> `--insecure-tls` if Thanos uses trusted certificates.
 
 > [!TIP]
 > If you don't have a kubeconfig, you can authenticate with a bearer token
@@ -107,7 +118,8 @@ See [Prometheus KPI Configuration](kpis-file-configuration.md) for the full file
 | `--prom-kpis-config`| No**     | -                            | Path to a Prometheus KPI YAML file — see [Prometheus KPI Configuration](kpis-file-configuration.md)            |
 | `--once`            | No       | false                        | With `--prom-kpis-config` only: collect all KPIs once and exit (mutually exclusive with `--tasks`, `--frequency`, `--duration`) |
 | `--parallel`        | No       | false                        | Run tasks concurrently (also settable via `orchestration.mode` in a tasks file)                                |
-| `--insecure-tls`    | No       | false                        | Skip TLS certificate verification (dev/lab clusters with self-signed certs)                                    |
+| `--insecure-tls`    | No       | false                        | Skip TLS verification for **Thanos/Prometheus HTTPS only** (not the Kubernetes API; use kubeconfig `insecure-skip-tls-verify` for that) |
+| `--yes` / `-y`      | No       | false                        | Skip the interactive advisory when many KPIs are uncategorized                                                 |
 | `--tar-artifacts`   | No       | false                        | Create a `.tar.gz` archive of the artifacts directory after the run completes                                  |
 | `--artifacts-dir`   | No       | `./kpi-collector-artifacts/` | Directory for database, logs, and output files                                                                 |
 
@@ -124,7 +136,7 @@ tasks ran:
 
 | Task | Artifacts |
 |------|-----------|
-| **prometheus** | `kpi_metrics.db` (SQLite), `kpi-<timestamp>.log`, optional JSON output |
+| **prometheus** | `kpi_metrics.db` (SQLite), `kpi-<timestamp>.log` (export with `db show -o json` / `-o csv`) |
 | **per-node-data** | `top-<node>.out`, `proc_meminfo-<node>.txt`, `proc_cmdline-<node>.txt`, `describe_pods_<ns>.txt`, `describe_nodes.txt` |
 | **oslat** | `oslat_logs.out` |
 | **app-recovery-time** | `pod_status.out` |
@@ -155,6 +167,7 @@ All timestamps are displayed in UTC. If you see data, everything is working corr
 
 ## Next steps
 
+- **Pre-flight check** — run `kpi-collector doctor` with the same flags you plan to use for `run` to catch config issues early.
 - **Full validation run** — use `task-profiles/tasks-full.yaml` for production-scale durations. See [Task Profiles](../task-profiles/README.md).
 - **Understand the tasks file** — learn how orchestration, task types, and `configFile` work in [Tasks Configuration](tasks-configuration.md).
 - **Write your own task config** — each task type has a dedicated guide: [Per-Node Data](per-node-data-configuration.md), [Oslat](oslat-configuration.md), [App Recovery Time](app-recovery-time-configuration.md), [Prometheus KPIs](kpis-file-configuration.md).

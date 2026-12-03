@@ -126,7 +126,7 @@ RUN_ARGS=(
     --cluster-name "${CLUSTER_NAME}"
     --cluster-type "${CLUSTER_TYPE}"
     --kubeconfig "${KUBECONFIG}"
-    --kpis-file "${KPI_FILE}"
+    --prom-kpis-config "${KPI_FILE}"
     --db-type postgres
     --postgres-url "${PG_URL}"
     --once
