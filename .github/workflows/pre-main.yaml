@@ -60,7 +60,7 @@ jobs:
         run: chmod +x ./kpi-collector
 
       - name: Deploy K8s cluster with monitoring
-        uses: palmsoftware/quick-k8s@v1.0.13
+        uses: palmsoftware/quick-k8s@v1.0.14
         with:
           enableClusterMonitoring: 'true'
 
