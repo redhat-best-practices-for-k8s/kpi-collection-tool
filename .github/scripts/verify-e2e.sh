@@ -66,7 +66,7 @@ check_cluster() {
   local name="$1"
   local output
   output=$(${BIN} db show clusters "${DB_FLAGS[@]}")
-  if echo "$output" | grep -q "$name"; then
+  if grep -q "$name" <<<"$output"; then
     pass "cluster '$name' found"
   else
     fail "cluster '$name' not found in: $output"
@@ -77,7 +77,7 @@ check_category_exists() {
   local cat="$1"
   local output
   output=$(${BIN} db show categories "${DB_FLAGS[@]}")
-  if echo "$output" | grep -q "$cat"; then
+  if grep -q "$cat" <<<"$output"; then
     pass "category '$cat' found"
   else
     fail "category '$cat' not found in: $output"
@@ -98,7 +98,7 @@ check_category_exact() {
 check_no_errors() {
   local output
   output=$(${BIN} db show errors "${DB_FLAGS[@]}")
-  if echo "$output" | grep -q "No errors found."; then
+  if grep -q "No errors found." <<<"$output"; then
     pass "no query errors"
   else
     fail "unexpected errors: $output"
