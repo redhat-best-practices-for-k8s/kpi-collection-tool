@@ -28,7 +28,7 @@ cover RAN, Core, and Hub clusters out of the box.
 
 | | |
 |---|---|
-| **Artifacts** | `kpi_metrics.db`, log file, optional JSON output |
+| **Artifacts** | `kpi_metrics.db`, log file (export via `db show -o json` / `-o csv`) |
 | **Use when** | You need to capture cluster health metrics over time for analysis or compliance |
 | **Auth** | `--kubeconfig` (auto-discovers Thanos) **or** `--token` + `--thanos-url` |
 | **Config guide** | [Collecting Prometheus Metrics](collecting-metrics.md), [Prometheus KPI Configuration](kpis-file-configuration.md) |

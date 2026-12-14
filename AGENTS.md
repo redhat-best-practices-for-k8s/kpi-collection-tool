@@ -95,18 +95,20 @@ task-profiles/              # Ready-to-use task YAML configs (quickstart + full 
 ## Development Guidelines
 
 ### Go Version
-This project uses Go 1.26. Ensure your environment matches.
+This project uses Go 1.27. Ensure your environment matches (`go.mod`).
 
 ### Testing Framework
 Tests use Ginkgo/Gomega BDD framework. Test files follow the pattern `*_test.go` with corresponding `*_suite_test.go` files for test suite setup.
 
 ### CLI Structure (Cobra)
-- `kpi-collector run --tasks <file> [--once]`: Run configured tasks (prometheus, per-node-data, oslat, app-recovery-time)
+- `kpi-collector run --tasks <file>`: Run configured tasks (prometheus, per-node-data, oslat, app-recovery-time). Sampling uses `prometheus.frequency` / `duration` / `once` in YAML — not CLI `--once`
 - `kpi-collector run --prom-kpis-config <file> [--once]`: Collect Prometheus metrics only (no tasks file needed)
-- `kpi-collector kpis generate --profile <profile> [--uncategorized]`: Generate a Prometheus KPI file for a cluster profile
+- `kpi-collector doctor [--tasks <file>|--prom-kpis-config <file>]`: Validate CLI flags, YAML, and paths without collecting data
+- `kpi-collector kpis generate --profile <profile> [--uncategorized]`: Generate an inline `tasks.yaml` for a cluster profile
 - `kpi-collector db show clusters|kpis|categories|errors`: Query stored Prometheus data
 - `kpi-collector db remove clusters|kpis|errors`: Delete data
 - `kpi-collector grafana start|stop`: Manage Grafana dashboard
+- `kpi-collector version`: Print build version
 
 ### Database Interface
 New backends implement the `Database` interface in `internal/database/interface.go`.
@@ -116,9 +118,8 @@ New backends implement the `Database` interface in `internal/database/interface.
 - Override with `--artifacts-dir` flag (available on all commands); the provided path is used directly
 - SQLite database: `<artifacts-dir>/kpi_metrics.db`
 - Log files: `<artifacts-dir>/kpi-<timestamp>.log`
-- Output files: `<artifacts-dir>/kpi-output-<timestamp>.json`
 - Grafana config directory: `<artifacts-dir>/grafana/`
-- Environment variables: `KPI_COLLECTOR_DB_TYPE`, `KPI_COLLECTOR_DB_URL`
+- Environment variables `KPI_COLLECTOR_DB_TYPE` / `KPI_COLLECTOR_DB_URL`: used by `db` commands (not by `run`; pass `--db-type` / `--postgres-url` there)
 - All commands (`run`, `db`, `grafana`) must be executed from the same working directory when using SQLite, or use `--artifacts-dir`
 
 ### KPI Configuration File Format
@@ -170,13 +171,14 @@ Range query notes:
 ## Common Workflows
 
 ```bash
-# Multi-task run from a tasks file
+# Multi-task run from a tasks file (CLI --once is illegal with --tasks;
+# set prometheus.once / frequency / duration under prometheus: in YAML)
 kpi-collector run --cluster-name my-cluster --cluster-type ran \
-  --kubeconfig ~/.kube/config --tasks task-profiles/tasks-quickstart.yaml --once
+  --kubeconfig ~/.kube/config --tasks task-profiles/tasks-quickstart.yaml
 
 # Prometheus-only via kubeconfig (auto-discovers Thanos, creates token)
 kpi-collector run --cluster-name my-cluster --cluster-type ran \
-  --kubeconfig ~/.kube/config --prom-kpis-config prom-kpi-profiles/kpis-ran.yaml --frequency 60 --duration 1h
+  --kubeconfig ~/.kube/config --prom-kpis-config prom-kpi-profiles/kpis-ran.yaml --frequency 60s --duration 1h
 
 # Prometheus-only via manual credentials
 kpi-collector run --cluster-name my-cluster --cluster-type core \
@@ -199,13 +201,14 @@ kpi-collector grafana stop
 ## Architecture Notes
 
 ### Collection Flow
-Flags → load tasks YAML (or KPI YAML for prom-only) → resolve task configs →
-discover Thanos (if kubeconfig + prometheus task) → substitute CPU placeholders →
-run tasks per orchestration order → each task produces DB entries or artifact files →
-repeat until duration expires or `--once`.
+Flags → load tasks YAML (or KPI YAML for prom-only) → if `--kubeconfig` is set,
+discover Thanos and create an SA token (always, even without a prometheus task) →
+resolve task configs → substitute CPU placeholders → run tasks per orchestration
+order → each task produces DB entries or artifact files → repeat until duration
+expires or single-run mode (`--once` / `prometheus.once`).
 
 ### Database Schema
-Tables: clusters (id, name, type, created), kpi_metrics (cluster_id, kpi_id, value, timestamp, exec_time, labels JSON), query_errors (kpi_id, error_count). Category queries go to `kpi_<category>` tables.
+Tables: clusters (id, name, type, created), query_results (cluster_id, kpi_id, value, timestamp, exec_time, labels JSON), query_errors (kpi_id, error_count). Category queries go to `kpi_<category>` tables. The SQLite file is still named `kpi_metrics.db`.
 
 ### Grafana Integration
 Manages Grafana via Docker/Podman. Generates datasource config, provisions embedded dashboard templates, sets home dashboard via `GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH`.

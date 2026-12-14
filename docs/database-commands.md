@@ -45,7 +45,20 @@ The `db` command has two main subcommands:
 - `show` for querying data
 - `remove` for deleting data
 
+> [!NOTE]
+> `KPI_COLLECTOR_DB_TYPE` / `KPI_COLLECTOR_DB_URL` apply to **`db`** commands.
+> `kpi-collector run` uses `--db-type` / `--postgres-url` only (those env vars
+> are not read during collection).
+
 ## `db show`: Query Data
+
+### Show Categories
+
+List registered KPI categories, their backing tables, and KPI counts:
+
+```bash
+kpi-collector db show categories
+```
 
 ### Show Clusters
 
@@ -113,9 +126,9 @@ kpi-collector db show kpis --name="<kpi-name>" -o csv > metrics.csv
 Available flags:
 - `--name`: KPI name to filter by
 - `--cluster-name`: Cluster name to filter by
+- `--category`: Restrict to one category table (e.g. `cpu`); omit to query all tables
 - `--labels-filter`: `<key>=<value>,<key2>=<value2>`
-- `--since`: duration format like `2h`, `30m`, `24h`
-- `--until`: duration format like `1h`, `15m`, `12h`
+- `--since` / `--until`: Go duration (`2h`, `30m`) **or** RFC 3339 timestamp
 - `--limit`: maximum rows (`0` means no limit)
 - `--sort`: `asc` or `desc` by metric timestamp (default: `asc`)
 - `-o`, `--output`: output format — `table` (default), `json`, `csv`, or `chart`
@@ -128,10 +141,10 @@ Available flags:
 Output:
 
 ```text
-ID   KPI_NAME       CLUSTER          VALUE     TIMESTAMP            LABELS
----  ---            ---              ---       ---                  ---
-1    <kpi-name>     <cluster-name>   0.1234    2024-11-26 10:30:00  {"<label-key>":"<label-value>"}
-2    <kpi-name>     <cluster-name>   0.2345    2024-11-26 10:31:00  {"<label-key>":"<label-value>"}
+ID   KPI_NAME       CATEGORY   CLUSTER          VALUE     TIMESTAMP            LABELS
+---  ---            ---        ---              ---       ---                  ---
+1    <kpi-name>     cpu        <cluster-name>   0.1234    2024-11-26 10:30:00  {"<label-key>":"<label-value>"}
+2    <kpi-name>     cpu        <cluster-name>   0.2345    2024-11-26 10:31:00  {"<label-key>":"<label-value>"}
 
 Total results: 2
 ```
@@ -249,7 +262,9 @@ Interactive controls:
 
 ### Show Errors
 
-Display KPI queries that encountered errors during collection.
+Display KPI queries that encountered errors during collection. The table stores
+**error counts only** — the underlying error text is in the run log under
+`--artifacts-dir`.
 
 ```bash
 # List all query errors
@@ -285,7 +300,8 @@ Deleted cluster '<cluster-name>' and 1,234 metric samples.
 
 ### Remove KPIs
 
-Delete KPI metrics from the database, optionally filtered by cluster and KPI name.
+Delete KPI metrics from the database, optionally filtered by cluster, KPI name,
+and/or category.
 
 ```bash
 # Remove all KPIs from a cluster
@@ -293,6 +309,9 @@ kpi-collector db remove kpis --cluster-name="<cluster-name>"
 
 # Remove specific KPI from a cluster
 kpi-collector db remove kpis --cluster-name="<cluster-name>" --name="<kpi-name>"
+
+# Remove one category table (and its registry entries)
+kpi-collector db remove kpis --category=cpu
 ```
 
 Output:

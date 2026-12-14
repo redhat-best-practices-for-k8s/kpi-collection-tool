@@ -82,13 +82,14 @@ omitted.
 
 | Field | Values | Default | Description |
 |-------|--------|---------|-------------|
-| `mode` | `sequential`, `parallel` | `sequential` | Whether tasks run one at a time or concurrently. Also settable via `--parallel` on the CLI. |
-| `on-failure` | `continue`, `fail-fast` | `continue` | `continue` runs remaining tasks even if one fails; `fail-fast` stops immediately. |
+| `mode` | `sequential`, `parallel` | `sequential` | Whether tasks run one at a time or concurrently. CLI `--parallel` enables parallel even if YAML says `sequential`. |
+| `on-failure` | `continue`, `fail-fast` | `continue` | `continue` runs remaining tasks even if one fails; `fail-fast` stops immediately. **`fail-fast` applies only in sequential mode** — it is ignored when `mode: parallel` / `--parallel`. |
 | `cleanup` | `true`, `false` | `false` | When `true`, delete pods created by per-node-data, oslat, and app-recovery-time after the task finishes, including on failure. Workload pods are not deleted. |
-| `order` | list of task names | insertion order of present tasks | Explicit execution order. Must list exactly the task sections present in the file (no extras, no omissions). |
+| `order` | list of task names | fixed default order (below) | Explicit execution order. Must list exactly the task sections present in the file (no extras, no omissions). |
 
 When `order` is omitted, tasks run in the fixed default order: `prometheus`,
-`per-node-data`, `oslat`, `app-recovery-time` (only those present in the file).
+`per-node-data`, `oslat`, `app-recovery-time` (only those present in the file) —
+not YAML insertion order.
 
 > [!NOTE]
 > The YAML examples below use illustrative values (durations, namespaces,
@@ -106,15 +107,27 @@ Collects PromQL metrics from Prometheus/Thanos and stores them in a database
 
 **Configuration:**
 
-Exactly one of `configFile` or inline `kpis` must be set:
+Exactly one of `configFile` or inline `kpis` must be set. Sampling controls that
+are CLI flags with `--prom-kpis-config` live under `prometheus:` with `--tasks`:
+
+| Field | Required | Default | Description |
+|-------|----------|---------|-------------|
+| `configFile` | One of `configFile` / `kpis` | — | Path to a KPI YAML file (relative to the tasks file directory). |
+| `kpis` | One of `configFile` / `kpis` | — | Inline KPI list (same schema as a standalone KPI file). |
+| `frequency` | No | CLI default `1m` | Sampling interval for this prometheus task. |
+| `duration` | No | CLI default `45m` | Total collection window when `once` is false. |
+| `once` | No | `false` | Collect every KPI once and exit this task (replaces CLI `--once` with `--tasks`). |
 
 ```yaml
-# Option 1: reference an external KPI file
+# Option 1: reference an external KPI file (smoke-test single pass)
 prometheus:
   configFile: prom-kpi-profiles/kpis-ran.yaml
+  once: true
 
-# Option 2: define KPIs inline
+# Option 2: define KPIs inline with timed collection
 prometheus:
+  frequency: 1m
+  duration: 45m
   kpis:
     - id: node-cpu-usage
       promquery: avg by (instance) (rate(node_cpu_seconds_total{mode!="idle"}[5m]))
@@ -125,14 +138,18 @@ file. Use the built-in profiles under `prom-kpi-profiles/` or generate one with
 `kpi-collector kpis generate --profile ran --all` (prompts for tasks; writes an
 inline `tasks.yaml`).
 
-For the full KPI YAML format (sampling frequency, categories, range queries,
-CPU placeholders), see [Prometheus KPI Configuration](kpis-file-configuration.md).
+For the full KPI YAML format (per-KPI sampling frequency, categories, range
+queries, CPU placeholders), see
+[Prometheus KPI Configuration](kpis-file-configuration.md).
 
-**Artifacts:** `kpi_metrics.db` (SQLite), log file, optional JSON output — all
-under `--artifacts-dir`.
+**Artifacts:** `kpi_metrics.db` (SQLite) and `kpi-<timestamp>.log` under
+`--artifacts-dir`. Export rows with `db show -o json` / `-o csv` — the run does
+not write a `kpi-output-*.json` file.
 
 **Authentication:** Requires `--kubeconfig` (auto-discovers Thanos URL and
-creates a token) or `--token` + `--thanos-url`. See
+creates a token) or `--token` + `--thanos-url`. Note that **any**
+`--kubeconfig` on `run` triggers Thanos discovery and token creation before
+tasks start, even if this section is omitted. See
 [Collecting Prometheus Metrics](collecting-metrics.md) for details.
 
 ---
@@ -264,7 +281,7 @@ app-recovery-time:
   workloadNamespaces:
     - app-recovery-test
   nodeNames:
-    - worker-0.lab.example.com
+    - worker-0
   duration: 30m
   interval: 1m
   image: registry.access.redhat.com/ubi9/ubi-minimal:latest
@@ -281,7 +298,7 @@ app-recovery-time:
 | Field | Required | Description |
 |-------|----------|-------------|
 | `workloadNamespaces` | Yes | Namespaces to poll for pod status |
-| `nodeNames` | Yes | Kubernetes node names to reboot |
+| `nodeNames` | Yes | Kubernetes node names to reboot (avoid FQDNs with dots — they become invalid pod names) |
 | `duration` | Yes | How long to poll pods after nodes are NotReady |
 | `interval` | Yes | Poll period; must be less than `duration` |
 | `image` | Yes | Container image for the reboot debug pod (must support `chroot`) |
@@ -325,15 +342,17 @@ For the prometheus task, `configFile` points to a KPI YAML file (which uses
 When tasks run, step-level progress messages appear on the terminal:
 
 ```
-[prometheus] starting (2 KPIs, frequency=1m, duration=45m)
+[prometheus] starting
 [per-node-data] starting
-[per-node-data] found 3 node(s): worker-0, worker-1, worker-2
-[per-node-data] worker-0: collecting (duration=30m, interval=30s)
-[oslat] creating pod default/oslat-test
-[oslat] waiting for pod (timeout=30m)
+[per-node-data] collecting from 3 node(s)
+[per-node-data] worker-0: collecting
+[oslat] starting
+[oslat] waiting for pod default/oslat-test (timeout=30m)
+[oslat] pod phase: Running
 [oslat] still waiting (5m elapsed)
+[app-recovery-time] starting
 [app-recovery-time] creating reboot pod on worker-0
-[app-recovery-time] polling workload pods for 30m (interval=1m)
+[app-recovery-time] waiting for node(s) NotReady (timeout=5m)
 ```
 
 Detailed diagnostics go to the log file under `--artifacts-dir`, not the terminal.

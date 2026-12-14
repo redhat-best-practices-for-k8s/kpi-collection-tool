@@ -18,7 +18,7 @@ The app-recovery-time task measures how long workload pods take to recover
 after a node reboot. It:
 
 1. Creates a privileged debug pod on each listed node and issues a `reboot`
-   command via `chroot /host`.
+   command via `chroot /host /sbin/reboot`.
 2. Waits until all listed nodes reach `NotReady` status.
 3. Polls workload pod status in the configured namespaces for the specified
    duration, recording pod readiness at each interval.
@@ -38,7 +38,7 @@ app-recovery-time:
   workloadNamespaces:
     - default
   nodeNames:
-    - worker-0.lab.example.com
+    - worker-0
   duration: 5m
   interval: 30s
   image: registry.access.redhat.com/ubi9/ubi-minimal:latest
@@ -52,7 +52,7 @@ app-recovery-time:
     - app-recovery-test
     - monitoring
   nodeNames:
-    - worker-0.lab.example.com
+    - worker-0
     - worker-1.lab.example.com
   duration: 30m
   interval: 1m
@@ -64,10 +64,10 @@ app-recovery-time:
 | Field | Required | Default | Description |
 |-------|----------|---------|-------------|
 | `workloadNamespaces` | Yes | — | List of Kubernetes namespaces to poll for pod status during recovery. Choose namespaces where your test workloads run. |
-| `nodeNames` | Yes | — | List of Kubernetes node names to reboot. Each node gets a privileged debug pod that issues `chroot /host reboot`. |
+| `nodeNames` | Yes | — | List of Kubernetes node names to reboot. Each node gets a privileged debug pod that issues `chroot /host /sbin/reboot`. Use short DNS label–safe names in examples (FQDNs with dots produce invalid pod names). |
 | `duration` | Yes | — | How long to poll pod status after the nodes reach NotReady. Accepts a Go duration string (e.g. `30m`, `1h`). |
 | `interval` | Yes | — | How often to check pod status. Must be less than `duration`. Accepts a Go duration string (e.g. `30s`, `1m`). |
-| `image` | Yes | — | Container image for the reboot debug pod. Must support `chroot` (the task runs `chroot /host reboot`). |
+| `image` | Yes | — | Container image for the reboot debug pod. Must support `chroot` (the task runs `chroot /host /sbin/reboot`). |
 
 ### Validation rules
 
@@ -85,7 +85,7 @@ app-recovery-time:
 # tasks.yaml
 app-recovery-time:
   workloadNamespaces: [default]
-  nodeNames: [worker-0.lab.example.com]
+  nodeNames: [worker-0]
   duration: 5m
   interval: 30s
   image: registry.access.redhat.com/ubi9/ubi-minimal:latest
@@ -107,7 +107,7 @@ app-recovery-time:
   workloadNamespaces:
     - app-recovery-test
   nodeNames:
-    - worker-0.lab.example.com
+    - worker-0
   duration: 30m
   interval: 1m
   image: registry.access.redhat.com/ubi9/ubi-minimal:latest
@@ -150,8 +150,13 @@ Then set `workloadNamespaces` to include that namespace.
 
 ## Image requirements
 
-The reboot pod uses `chroot /host` followed by `reboot`. The image only needs to
-support the `chroot` syscall — it does **not** need reboot utilities installed.
+The reboot pod runs `chroot /host /sbin/reboot`. The image only needs to
+support the `chroot` syscall — it does **not** need reboot utilities installed
+inside the container image itself (`/sbin/reboot` comes from the host root).
+
+Reboot pods are always created in namespace `default` with names
+`kpi-app-recovery-reboot-<nodeName>`. Because `<nodeName>` is not sanitized,
+prefer short node names without dots (FQDNs make invalid DNS-1123 pod labels).
 
 Recommended: `registry.access.redhat.com/ubi9/ubi-minimal:latest`
 

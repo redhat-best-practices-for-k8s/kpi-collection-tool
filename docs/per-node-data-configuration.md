@@ -18,8 +18,8 @@ cluster and collects:
 | CPU usage over time | `top -b` via `taskset` on isolated CPUs | `top-<node>.out` |
 | Memory information | `/proc/meminfo` | `proc_meminfo-<node>.txt` |
 | Kernel command line | `/proc/cmdline` | `proc_cmdline-<node>.txt` |
-| Pod descriptions | Kubernetes API (`kubectl describe pods -n <ns>`) | `describe_pods_<ns>.txt` |
-| Node descriptions | Kubernetes API (`kubectl describe nodes`) | `describe_nodes.txt` |
+| Pod list dump | Kubernetes API (`v1.PodList` YAML for the namespace) | `describe_pods_<ns>.txt` |
+| Node list dump | Kubernetes API (`v1.NodeList` YAML) | `describe_nodes.txt` |
 
 All artifacts are written under `--artifacts-dir`.
 
