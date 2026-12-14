@@ -179,6 +179,15 @@ fields such as `runtimeClassName` and low-latency CRIO annotations as required
 by the Red Hat latency-test docs linked above. The task creates the Pod exactly
 as you specify; it does not add those fields for you.
 
+## Image requirements
+
+You supply the container image and command — the tool does not ship an oslat
+binary. Replace `CHANGE_ME` (or the quickstart UBI image) with your real oslat
+image before a validation run.
+
+In disconnected environments, mirror the image to your local registry and
+update the `image` field accordingly.
+
 ## Authentication
 
 Requires `--kubeconfig` with admin privileges. The task creates a pod and reads
